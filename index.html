@@ -322,6 +322,15 @@
   .mc-col .v { position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .mc-col .m { position: absolute; bottom: -24px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); }
   .mc-col.sel .m { color: var(--gold); font-weight: 700; }
+  .mc-have { border: 2px solid var(--gold); box-shadow: 0 0 30px rgba(248,211,58,.12); background: radial-gradient(500px 180px at 0% 0%, rgba(248,211,58,.16), transparent 70%), var(--card); }
+  .have-row { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 18px; align-items: center; }
+  .have-big .value { font-family: var(--title); font-size: 46px; color: var(--gold); line-height: 1.1; text-shadow: 0 3px 0 var(--gold-deep), 0 0 24px var(--glow); font-variant-numeric: tabular-nums; }
+  .have-big .value.neg { color: var(--bad); text-shadow: none; }
+  .have-big .eq { display: grid; gap: 4px; margin-top: 10px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .have-big .eq small { color: var(--muted); font-weight: 400; }
+  #mdHaveTable td, #mdHaveTable th { padding: 6px 8px; } #mdHaveTable td:first-child { white-space: nowrap; }
+  #mdHaveTable td.selm, #mdHaveTable th.selm { background: rgba(248,211,58,.08); }
+  @media (max-width: 760px) { .have-row { grid-template-columns: 1fr; } }
   .mix { margin-bottom: 18px; } .mix:last-child { margin-bottom: 0; }
   .mix .t { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
   .mix .t b { color: var(--ink); letter-spacing: 0; }
@@ -1673,25 +1682,108 @@ function mcCreateOps(t, y) {
   ];
 }
 
+// ---------- MC itself (national office): its own lines, one tab per term "[MC COSTS] S1 2026", one row per month
+// A Month | B Office | C MC salaries | D ECB salaries | E EFB salaries | F Visits | G Cleaning | H Ceeders | I IM-fees
+// J Events logistics | K BDM | L Total expenses | M Net (BDM − expenses) | N Last update
+const MC_SELF = 'MC', MCO_PREFIX = '[MC COSTS] ';
+const MCO_FIELDS = [ // sheet columns B..K, in this order
+  { k: 'office', name: 'Office', group: 'MC expenses', kind: 'exp' },
+  { k: 'mcsal', name: 'MC salaries', group: 'MC expenses', kind: 'exp' },
+  { k: 'ecbsal', name: 'ECB salaries', group: 'MC expenses', kind: 'exp' },
+  { k: 'efbsal', name: 'EFB salaries', group: 'MC expenses', kind: 'exp' },
+  { k: 'visits', name: 'Visits', group: 'MC expenses', kind: 'exp' },
+  { k: 'cleaning', name: 'Cleaning', group: 'MC expenses', kind: 'exp' },
+  { k: 'ceeders', name: 'Ceeders', group: 'MC expenses', kind: 'exp' },
+  { k: 'imfees', name: 'IM-fees', group: 'MC expenses', kind: 'exp' },
+  { k: 'evlog', name: 'Events logistics', group: 'MC expenses', kind: 'exp' },
+  { k: 'bdm', name: 'BDM', group: 'MC revenue', kind: 'rev' },
+];
+const MCO_HEAD = ['Month', ...MCO_FIELDS.map(f => f.name), 'Total expenses', 'Net (BDM − expenses)', 'Last update'];
+const mcoTab = (t, y) => `${MCO_PREFIX}${t} ${y}`;
+const mcoEmpty = () => Object.fromEntries(MCO_FIELDS.map(f => [f.k, 0]));
+const mcoSum = (v, kind) => MCO_FIELDS.reduce((s, f) => s + (f.kind === kind ? v[f.k] : 0), 0);
+const mcName = lc => lc === MC_SELF ? 'MC' : lcLabel(lc);
+
+async function mcoReadTab_(tab) {
+  const info = sheetInfo(tab);
+  if (!info) return { exists: false, rows: [] };
+  if (info.rows < MC_FIRST) return { exists: true, rows: [] };
+  const [vals] = await read(A1(tab, MC_FIRST, 1, info.rows, 1 + MCO_FIELDS.length));
+  const rows = [];
+  vals.forEach((r, i) => {
+    const m = isDate(r[0]) ? r[0].d.slice(0, 7) : String(r[0] ?? '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(m)) return;
+    const v = {}; MCO_FIELDS.forEach((f, j) => { v[f.k] = num(r[1 + j]); });
+    rows.push({ row: MC_FIRST + i, month: m, v });
+  });
+  return { exists: true, rows };
+}
+
+function mcoRowValues(m, r, vals, stamp) {
+  return [{ d: m + '-01' }, ...vals, `=SUM(B${r}:J${r})`, `=K${r}-L${r}`, stamp];
+}
+
+async function mcoSave_(t, y, values) {
+  const months = mcMonths(t, y), tab = mcoTab(t, y);
+  const vals = months.map(m => MCO_FIELDS.map(f => {
+    const v = Number((values[m] || {})[f.k] || 0);
+    if (!isFinite(v) || v < 0) throw new Error(`${f.name} in ${monthName(m)} must be 0 or more`);
+    return v;
+  }));
+  await refreshMeta();
+  if (!sheetInfo(tab)) {
+    const last = MC_FIRST + months.length - 1;
+    try {
+      await write([
+        { op: 'addSheet', name: tab },
+        { op: 'set', range: A1(tab, 1, 1), values: [['MC costs · ' + mcTermLabel(t, y) + ' (EGP)']] },
+        { op: 'format', range: A1(tab, 1, 1), bold: true, fontSize: 14 },
+        { op: 'set', range: A1(tab, 2, 1), values: [['The MC\'s own expenses and BDM revenue. Filled from the website (MC budget → MC).']] },
+        { op: 'set', range: A1(tab, 3, 1, 3, MCO_HEAD.length), values: [MCO_HEAD] },
+        { op: 'format', range: A1(tab, 3, 1, 3, MCO_HEAD.length), bold: true, background: '#e8f1fd' },
+        { op: 'set', range: A1(tab, MC_FIRST, 1, last, MCO_HEAD.length), values: months.map((m, i) => mcoRowValues(m, MC_FIRST + i, MCO_FIELDS.map(() => ''), '')) },
+        { op: 'format', range: A1(tab, MC_FIRST, 1, 1000, 1), numberFormat: 'mmm yyyy' },
+        { op: 'format', range: A1(tab, MC_FIRST, 2, 1000, 13), numberFormat: '#,##0' },
+        { op: 'format', range: A1(tab, MC_FIRST, 13, 1000, 13), bold: true },
+        { op: 'freeze', sheet: tab, rows: 3 },
+        { op: 'colWidth', sheet: tab, col: MCO_HEAD.length, px: 230 },
+      ]);
+    } catch (err) { if (!/already exists/.test(err.message)) throw err; }
+    await refreshMeta();
+  }
+  const cur = await mcoReadTab_(tab);
+  const stamp = 'Website · ' + META.user + ' · ' + META.today, ops = [];
+  months.forEach((m, i) => {
+    const hit = cur.rows.find(r => r.month === m);
+    if (hit) ops.push({ op: 'set', range: A1(tab, hit.row, 2, hit.row, 1 + MCO_FIELDS.length), values: [vals[i]] }, { op: 'set', range: A1(tab, hit.row, MCO_HEAD.length), values: [[stamp]] });
+    else ops.push({ op: 'putNextRow', sheet: tab, from: MC_FIRST, to: sheetInfo(tab).maxRows, scanFrom: 1, scanTo: 1, col: 1, values: mcoRowValues(m, '{r}', vals[i], stamp) });
+  });
+  await write(ops);
+  return { tab };
+}
+
 async function mcBudget_(d) {
   const t = d.term, y = Number(d.year);
   if (!['S1', 'S2'].includes(t) || !(y > 2000)) throw new Error('Choose a term and a year');
   await refreshMeta();
   const months = mcMonths(t, y), tab = mcTab(t, y), [nt, ny] = mcNextTerm(t, y);
-  const [cur, nxt] = await Promise.all([mcReadTab_(tab), mcReadTab_(mcTab(nt, ny))]);
-  const data = {};
+  const [cur, nxt, mco] = await Promise.all([mcReadTab_(tab), mcReadTab_(mcTab(nt, ny)), mcoReadTab_(mcoTab(t, y))]);
+  const data = {}, mc = {};
+  months.forEach(m => { mc[m] = mcoEmpty(); });
+  mco.rows.forEach(r => { if (months.includes(r.month)) mc[r.month] = r.v; });
   const lcRow = lc => { if (!data[lc]) { data[lc] = {}; months.forEach(m => { data[lc][m] = mcEmpty(); }); } return data[lc]; };
   MC_LCS.forEach(lcRow);
   cur.rows.forEach(r => { if (months.includes(r.month)) lcRow(r.lc)[r.month] = r.v; });
   const after = nextMonth(months[months.length - 1]), nextExp = {};
   nxt.rows.forEach(r => { if (r.month === after) nextExp[r.lc] = (nextExp[r.lc] || 0) + mcExp(r.v); });
-  return { term: t, year: y, months, tab, exists: cur.exists, data, nextExp, nextTerm: [nt, ny], nextExists: nxt.exists };
+  return { term: t, year: y, months, tab, exists: cur.exists, data, nextExp, nextTerm: [nt, ny], nextExists: nxt.exists, mc, mcTab: mcoTab(t, y), mcExists: mco.exists };
 }
 
 async function mcSave_(d) {
   const t = d.term, y = Number(d.year), lc = String(d.lc || '').trim();
   if (!['S1', 'S2'].includes(t) || !(y > 2000)) throw new Error('Choose a term and a year');
   if (!lc) throw new Error('Choose an LC');
+  if (lc === MC_SELF) return mcoSave_(t, y, d.values || {});
   const months = mcMonths(t, y), tab = mcTab(t, y), nextTab = mcTab(...mcNextTerm(t, y));
   const vals = months.map(m => MC_FIELDS.map(f => {
     const v = Number((d.values[m] || {})[f.k] || 0);
@@ -1730,6 +1822,14 @@ function mcCalc(lc) { // per month: revenue, expenses, next month's expenses, ex
   });
 }
 
+function mcoCalc() { // MC itself: BDM − its expenses, per month
+  return MC.months.map(m => { const v = MC.mc[m] || mcoEmpty(), rev = mcoSum(v, 'rev'), exp = mcoSum(v, 'exp'); return { m, v, rev, exp, next: 0, surplus: rev - exp }; });
+}
+const mcIsSelf = () => MCS.lc === MC_SELF;
+const edFields = () => mcIsSelf() ? MCO_FIELDS : MC_FIELDS;
+const edData = () => mcIsSelf() ? MC.mc : MC.data[MCS.lc];
+const edCalc = () => mcIsSelf() ? mcoCalc() : mcCalc(MCS.lc);
+
 function mcSyncControls() {
   const y0 = Number(today().slice(0, 4)), years = [y0 - 1, y0, y0 + 1, y0 + 2];
   if (!years.includes(MCS.year)) years.push(MCS.year);
@@ -1739,12 +1839,12 @@ function mcSyncControls() {
     sel.innerHTML = years.sort().map(y => `<option value="${y}">${y}</option>`).join('');
     sel.value = MCS.year;
   });
-  if (!$('mbLc').options.length) $('mbLc').innerHTML = MC_LCS.map(l => `<option value="${esc(l)}">${esc(lcLabel(l))}</option>`).join('');
+  if (!$('mbLc').options.length) $('mbLc').innerHTML = `<option value="${MC_SELF}">MC (national: own expenses + BDM)</option>` + MC_LCS.map(l => `<option value="${esc(l)}">${esc(lcLabel(l))}</option>`).join('');
   setSelect($('mbLc'), MCS.lc);
 }
 
 function mcLeaveOk() {
-  return !mcDirty || confirm(`You have unsaved changes in ${lcLabel(MCS.lc)}'s budget. Leave without saving?`);
+  return !mcDirty || confirm(`You have unsaved changes in ${mcName(MCS.lc)}'s budget. Leave without saving?`);
 }
 
 async function loadMc(page) {
@@ -1760,7 +1860,7 @@ async function loadMc(page) {
     const fresh = await api('mcBudget', { term: MCS.term, year: MCS.year });
     if (ticket !== mcLoading) return;
     MC = fresh;
-    if (!MC.data[MCS.lc]) MCS.lc = MC_LCS[0];
+    if (MCS.lc !== MC_SELF && !MC.data[MCS.lc]) MCS.lc = MC_LCS[0];
     if (!MC.months.includes(MCS.month)) MCS.month = MC.months.includes(today().slice(0, 7)) ? today().slice(0, 7) : MC.months[0];
     if (page === 'mcbudget') renderMcEditor(); else renderMcDash();
   } catch (err) { if (ticket === mcLoading) { $('mbTable').innerHTML = ''; $('mdBody').innerHTML = ''; toast(err.message, true); } }
@@ -1787,48 +1887,57 @@ window.addEventListener('beforeunload', e => { if (mcDirty) { e.preventDefault()
 
 // ---------- editor: one LC, every month of the term
 function renderMcEditor() {
-  const lc = MCS.lc, months = MC.months, d = MC.data[lc];
-  $('mbTitle').textContent = `${lcLabel(lc)} · ${mcTermLabel(MC.term, MC.year)}`;
+  const lc = MCS.lc, months = MC.months, d = edData(), self = mcIsSelf();
+  $('mbTitle').textContent = `${mcName(lc)} · ${mcTermLabel(MC.term, MC.year)}`;
   const inp = (m, k) => { const v = d[m][k]; return `<input type="number" min="0" step="any" inputmode="decimal" data-m="${m}" data-k="${k}" value="${v ? v : ''}" placeholder="0">`; };
   let html = `<tr><th>Line</th>${months.map(m => `<th class="num">${monShort(m)}</th>`).join('')}<th class="num">Term total</th></tr>`;
   let group = '';
-  MC_FIELDS.forEach(f => {
+  edFields().forEach(f => {
     if (f.group !== group) { group = f.group; html += `<tr class="group"><td colspan="${months.length + 2}">${esc(group)}</td></tr>`; }
     html += `<tr><td>${esc(f.name)}</td>${months.map(m => `<td>${inp(m, f.k)}</td>`).join('')}<td class="num" data-tot="${f.k}"></td></tr>`;
   });
-  html += `<tr class="group"><td colspan="${months.length + 2}">Expected surplus</td></tr>` +
-    [['rev', 'Total revenue'], ['exp', 'Total expenses'], ['next', "Next month's expenses"], ['surplus', 'Expected surplus']].map(([k, n]) =>
+  const calcRows = self ? [['rev', 'Total revenue (BDM)'], ['exp', 'Total MC expenses'], ['surplus', 'MC net (BDM − expenses)']]
+    : [['rev', 'Total revenue'], ['exp', 'Total expenses'], ['next', "Next month's expenses"], ['surplus', 'Expected surplus']];
+  html += `<tr class="group"><td colspan="${months.length + 2}">${self ? 'MC net' : 'Expected surplus'}</td></tr>` +
+    calcRows.map(([k, n]) =>
       `<tr class="calc${k === 'surplus' ? ' surplus' : ''}"><td>${n}</td>${months.map(m => `<td class="num" data-c="${k}" data-m="${m}"></td>`).join('')}<td class="num" data-ct="${k}"></td></tr>`).join('');
   $('mbTable').innerHTML = html;
   mcRefreshCalc();
   const [nt, ny] = MC.nextTerm, lastM = months[months.length - 1];
+  if (self) {
+    $('mbNote').textContent = (MC.mcExists ? `Saved in the "${MC.mcTab}" tab of the finance sheet.` : `Nothing saved for the MC in ${mcTermLabel(MC.term, MC.year)} yet. Saving creates the "${MC.mcTab}" tab in the finance sheet.`) +
+      ' On the dashboard: what the MC will have = all LCs\' expected surplus + BDM − all MC expenses.';
+    return;
+  }
   $('mbNote').textContent = (MC.exists ? `Saved in the "${MC.tab}" tab of the finance sheet.` : `Nothing saved for ${mcTermLabel(MC.term, MC.year)} yet. Saving creates the "${MC.tab}" tab in the finance sheet.`) +
     ` ${monShort(lastM)}'s next month expenses come from ${monthName(nextMonth(lastM))} in ${mcTermLabel(nt, ny)}` + (MC.nextExists ? '.' : ' (not planned yet, counted as 0).');
 }
 
 function mcRefreshCalc() {
-  const lc = MCS.lc, calc = mcCalc(lc), tot = { rev: 0, exp: 0 };
+  const lc = MCS.lc, calc = edCalc(), tot = { rev: 0, exp: 0 }, self = mcIsSelf();
   calc.forEach(c => {
     ['rev', 'exp', 'next', 'surplus'].forEach(k => {
       const td = $('mbTable').querySelector(`td[data-c="${k}"][data-m="${c.m}"]`);
+      if (!td) return;
       td.textContent = fmt(c[k]); td.classList.toggle('neg', k === 'surplus' && c[k] < 0);
     });
     tot.rev += c.rev; tot.exp += c.exp;
   });
-  MC_FIELDS.forEach(f => { $('mbTable').querySelector(`td[data-tot="${f.k}"]`).textContent = fmt(calc.reduce((s, c) => s + c.v[f.k], 0)); });
+  edFields().forEach(f => { $('mbTable').querySelector(`td[data-tot="${f.k}"]`).textContent = fmt(calc.reduce((s, c) => s + c.v[f.k], 0)); });
   $('mbTable').querySelector('td[data-ct="rev"]').textContent = fmt(tot.rev);
   $('mbTable').querySelector('td[data-ct="exp"]').textContent = fmt(tot.exp);
   const cm = MC.months.includes(today().slice(0, 7)) ? today().slice(0, 7) : MC.months[0], cur = calc.find(c => c.m === cm);
-  $('mbTiles').innerHTML = tile('Term revenue', fmt(tot.rev), 'EGP · ' + esc(lcLabel(lc))) + tile('Term expenses', fmt(tot.exp), 'EGP') +
+  $('mbTiles').innerHTML = tile(self ? 'Term BDM' : 'Term revenue', fmt(tot.rev), 'EGP · ' + esc(mcName(lc))) + tile(self ? 'Term MC expenses' : 'Term expenses', fmt(tot.exp), 'EGP') +
     tile('Term net', money(tot.rev - tot.exp), 'revenue − expenses') +
-    tile('Expected surplus · ' + monShort(cm), money(cur.surplus), `${fmt(cur.rev)} − ${fmt(cur.exp)} − ${fmt(cur.next)} next month`);
+    (self ? tile('MC net · ' + monShort(cm), money(cur.surplus), `${fmt(cur.rev)} BDM − ${fmt(cur.exp)} expenses`)
+      : tile('Expected surplus · ' + monShort(cm), money(cur.surplus), `${fmt(cur.rev)} − ${fmt(cur.exp)} − ${fmt(cur.next)} next month`));
   $('mbDirty').textContent = mcDirty ? '● Unsaved changes' : '';
 }
 
 $('mbTable').addEventListener('input', e => {
   const i = e.target.closest('input[data-k]'); if (!i || !MC) return;
   const v = Number(i.value);
-  MC.data[MCS.lc][i.dataset.m][i.dataset.k] = isFinite(v) && v > 0 ? v : 0;
+  edData()[i.dataset.m][i.dataset.k] = isFinite(v) && v > 0 ? v : 0;
   mcDirty = true; mcRefreshCalc();
 });
 // Enter moves down a column, like a spreadsheet
@@ -1842,9 +1951,9 @@ $('mbTable').addEventListener('keydown', e => {
 $('mbSave').addEventListener('click', e => busy(e.target, async () => {
   if (!MC) throw new Error('Wait until the budget is loaded');
   const lc = MCS.lc;
-  await api('mcSave', { term: MC.term, year: MC.year, lc, values: MC.data[lc] });
-  mcDirty = false; MC.exists = true;
-  toast(`Saved ${lcLabel(lc)}'s budget for ${mcTermLabel(MC.term, MC.year)}`);
+  await api('mcSave', { term: MC.term, year: MC.year, lc, values: edData() });
+  mcDirty = false; if (lc === MC_SELF) MC.mcExists = true; else MC.exists = true;
+  toast(`Saved ${mcName(lc)}'s budget for ${mcTermLabel(MC.term, MC.year)}`);
   renderMcEditor();
 }));
 
@@ -1857,10 +1966,11 @@ function renderMcDash() {
   $('mdMonth').innerHTML = months.map(x => `<button data-v="${x}"${x === m ? ' class="on"' : ''}>${monShort(x)}</button>`).join('');
   const lcs = Object.keys(MC.data);
   const rows = lcs.map(lc => { const c = mcCalc(lc); return { lc, c, cur: c.find(x => x.m === m) }; });
-  const any = rows.some(r => r.c.some(x => x.rev || x.exp));
+  const mco = mcoCalc();
+  const any = rows.some(r => r.c.some(x => x.rev || x.exp)) || mco.some(x => x.rev || x.exp);
   if (!any) {
     $('mdBody').innerHTML = `<div class="card mc-empty"><h3>No budget for ${esc(mcTermLabel(MC.term, MC.year))} yet</h3>
-      <p class="muted">Fill each LC's budget first, then the dashboard shows the expected surplus.</p><a class="btn" href="#mcbudget" style="text-decoration:none;display:inline-block">Fill the MC budget</a></div>`;
+      <p class="muted">Fill each LC's budget and the MC's costs first, then the dashboard shows the expected surplus and what the MC will have.</p><a class="btn" href="#mcbudget" style="text-decoration:none;display:inline-block">Fill the MC budget</a></div>`;
     return;
   }
   const S = k => rows.reduce((s, r) => s + r.cur[k], 0);
@@ -1883,8 +1993,26 @@ function renderMcDash() {
   const cols = mt.map(x => { const h = Math.abs(x.surplus) / span * 100, up = x.surplus >= 0;
     return `<div class="mc-col${x.m === m ? ' sel' : ''}" data-month="${x.m}" data-tip="MC total · ${monthName(x.m)}|Revenue ${fmt(x.rev)} EGP|Expenses ${fmt(x.exp)} EGP|Next month expenses ${fmt(x.next)} EGP|Expected surplus ${fmt(x.surplus)} EGP">
       <span class="cbar ${up ? 'up' : 'dn'}" style="${up ? `bottom:${100 - zero}%` : `top:${zero}%`};height:${h}%"></span>
-      <span class="v" style="${up ? `bottom:calc(${100 - zero + h}% + 3px)` : `top:calc(${zero + h}% + 3px)`}">${fmt(x.surplus)}</span>
+      <span class="v" style="${up ? `bottom:calc(${100 - zero + h}% + 3px)` : `bottom:calc(${100 - zero}% + 3px)`}">${fmt(x.surplus)}</span>
       <span class="m">${monShort(x.m)}</span></div>`; }).join('');
+
+  // what the MC will have each month = all LCs' expected surplus + BDM − all MC expenses
+  const have = mt.map((x, i) => ({ m: x.m, lcs: x.surplus, bdm: mco[i].rev, mcExp: mco[i].exp, v: mco[i].v, have: x.surplus + mco[i].rev - mco[i].exp }));
+  const hNow = have.find(x => x.m === m);
+  const hp = Math.max(0, ...have.map(x => x.have)), hn = Math.max(0, ...have.map(x => -x.have)), hspan = (hp + hn) || 1, hzero = hp / hspan * 100;
+  const hcols = have.map(x => { const h = Math.abs(x.have) / hspan * 100, up = x.have >= 0;
+    return `<div class="mc-col${x.m === m ? ' sel' : ''}" data-month="${x.m}" data-tip="What the MC will have · ${monthName(x.m)}|LCs' expected surplus ${fmt(x.lcs)} EGP|+ BDM ${fmt(x.bdm)} EGP|− MC expenses ${fmt(x.mcExp)} EGP|= ${fmt(x.have)} EGP">
+      <span class="cbar ${up ? 'up' : 'dn'}" style="${up ? `bottom:${100 - hzero}%` : `top:${hzero}%`};height:${h}%"></span>
+      <span class="v" style="${up ? `bottom:calc(${100 - hzero + h}% + 3px)` : `bottom:calc(${100 - hzero}% + 3px)`}">${fmt(x.have)}</span>
+      <span class="m">${monShort(x.m)}</span></div>`; }).join('');
+  const sel = x => x.m === m ? ' selm' : '';
+  const haveTable = `<tr><th></th>${have.map(x => `<th class="num${sel(x)}">${monShort(x.m)}</th>`).join('')}<th class="num">Term</th></tr>` +
+    `<tr><td><b>All LCs' expected surplus</b></td>${have.map(x => `<td class="num${sel(x)}">${money(x.lcs)}</td>`).join('')}<td class="num muted">–</td></tr>` +
+    `<tr><td><b>+ BDM</b></td>${have.map(x => `<td class="num pos${sel(x)}">${fmt(x.bdm)}</td>`).join('')}<td class="num pos">${fmt(have.reduce((s, x) => s + x.bdm, 0))}</td></tr>` +
+    `<tr class="group"><td colspan="${have.length + 2}">− MC expenses</td></tr>` +
+    MCO_FIELDS.filter(f => f.kind === 'exp').map(f => `<tr><td class="muted">${esc(f.name)}</td>${have.map(x => `<td class="num${sel(x)}">${fmt(x.v[f.k])}</td>`).join('')}<td class="num">${fmt(have.reduce((s, x) => s + x.v[f.k], 0))}</td></tr>`).join('') +
+    `<tr><td><b>Total MC expenses</b></td>${have.map(x => `<td class="num neg${sel(x)}">${fmt(x.mcExp)}</td>`).join('')}<td class="num neg">${fmt(have.reduce((s, x) => s + x.mcExp, 0))}</td></tr>` +
+    `<tr class="total"><td>= What the MC will have</td>${have.map(x => `<td class="num">${money(x.have)}</td>`).join('')}<td class="num muted">–</td></tr>`;
 
   // revenue and expense mix for the month (MC total)
   const mix = (title, parts) => { const vals = parts.map(([k, n, col]) => ({ n, col, v: rows.reduce((s, r) => s + r.cur.v[k], 0) })), t = vals.reduce((s, x) => s + x.v, 0);
@@ -1899,11 +2027,21 @@ function renderMcDash() {
         <td class="num">${fmt(tr)}</td><td class="num">${fmt(te)}</td><td class="num"><b>${money(tr - te)}</b></td></tr>`; }).join('') +
     `<tr class="total"><td>MC total</td>${mt.map(x => `<td class="num">${fmt(x.surplus)}</td>`).join('')}<td class="num">${fmt(mt.reduce((s, x) => s + x.rev, 0))}</td><td class="num">${fmt(mt.reduce((s, x) => s + x.exp, 0))}</td><td class="num">${fmt(mt.reduce((s, x) => s + x.rev - x.exp, 0))}</td></tr>`;
 
-  $('mdBody').innerHTML = (mcDirty ? `<div class="card" style="border-color:var(--warn);color:var(--warn)">● This includes unsaved changes in ${esc(lcLabel(MCS.lc))}'s budget. <a href="#mcbudget" style="color:var(--gold)">Go back and save them</a>.</div>` : '') + `
+  $('mdBody').innerHTML = (mcDirty ? `<div class="card" style="border-color:var(--warn);color:var(--warn)">● This includes unsaved changes in ${esc(mcName(MCS.lc))}'s budget. <a href="#mcbudget" style="color:var(--gold)">Go back and save them</a>.</div>` : '') + `
     <div class="pc-hero"><div class="big"><div class="label">Expected surplus · all LCs · ${esc(monthName(m))}</div><div class="value" id="mdCount">0</div>
       <div class="sub">EGP · ${fmt(tot.rev)} revenue − ${fmt(tot.exp)} expenses − ${fmt(tot.next)} next month</div></div>
       ${mini('wallet', 'Revenue', fmt(tot.rev))}${mini('bags', 'Expenses', fmt(tot.exp))}${mini('time', 'Next month expenses', fmt(tot.next))}
       ${mini('shield', 'LCs in deficit', red.length, red.length ? 'red' : '')}</div>
+    <div class="card mc-have">
+      <div class="lb-head"><h3>What the MC will have · ${esc(monthName(m))}</h3><span class="muted small">All LCs' expected surplus + BDM − all MC expenses · EGP</span></div>
+      <div class="have-row">
+        <div class="have-big"><div class="value${hNow.have < 0 ? ' neg' : ''}" id="mdHave">0</div>
+          <div class="eq"><span>${fmt(hNow.lcs)} <small>LCs' surplus</small></span><span>+ ${fmt(hNow.bdm)} <small>BDM</small></span><span>− ${fmt(hNow.mcExp)} <small>MC expenses</small></span></div></div>
+        <div class="mc-cols" id="mdHaveCols"><span class="zero" style="top:calc(22px + (100% - 48px) * ${hzero / 100})"></span>${hcols}</div>
+      </div>
+      <div class="table-wrap" style="margin-top:8px"><table id="mdHaveTable">${haveTable}</table></div>
+      <p class="muted small" style="margin:10px 0 0">MC expenses and BDM come from MC budget → <a href="#mcbudget" data-open-mc style="color:var(--gold)">MC</a> (the "${esc(MC.mcTab)}" tab).</p>
+    </div>
     <div class="card lb-card"><div class="lb-head"><h3>Expected surplus by LC · ${esc(monthName(m))}</h3><span class="muted small">EGP · revenue − expenses − next month's expenses</span></div>
       <div class="lb" id="mdBars">${sorted.map(lbRow).join('')}</div></div>
     <div class="pc-grid">
@@ -1918,12 +2056,16 @@ function renderMcDash() {
   const step = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(goal * e); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
   el.classList.toggle('neg', goal < 0);
+  const hel = $('mdHave'), hgoal = hNow.have;
+  const hstep = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); hel.textContent = fmt(hgoal * e); if (k < 1) requestAnimationFrame(hstep); };
+  requestAnimationFrame(hstep);
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#mdBars .fl').forEach(f => { f.style.width = f.dataset.w + '%'; })));
 }
 $('mdMonth').addEventListener('change', () => { MCS.month = segValue('mdMonth'); renderMcDash(); });
 $('mdBody').addEventListener('click', e => {
   const col = e.target.closest('.mc-col[data-month]');
   if (col) { MCS.month = col.dataset.month; renderMcDash(); return; }
+  if (e.target.closest('[data-open-mc]')) { if (MCS.lc !== MC_SELF && !mcLeaveOk()) { e.preventDefault(); return; } if (MCS.lc !== MC_SELF) mcDirty = false; MCS.lc = MC_SELF; return; }
   const r = e.target.closest('tr[data-lc]');
   if (r) { if (r.dataset.lc !== MCS.lc && !mcLeaveOk()) return; if (r.dataset.lc !== MCS.lc) mcDirty = false; MCS.lc = r.dataset.lc; location.hash = 'mcbudget'; }
 });
@@ -2094,6 +2236,18 @@ async function demoRpc(action, d) {
     if (i % 7 !== 6) [f(1) / 4, f(2) / 5, f(3) / 6, f(4) * 1.4, f(5), f(6) / 2, f(8) / 3, f(9) / 4, f(7) / 3].forEach((v, j) => set(r, 3 + j, Math.round(v / 10) * 10));
     r++;
   }));
+})();
+
+(() => {
+  const tab = mcoTab('S1', 2026), months = mcMonths('S1', 2026);
+  demoBook[tab] = { cells: {}, maxRows: 1000 };
+  const set = (r, c, v) => { demoBook[tab].cells[r + ',' + c] = v; };
+  MCO_HEAD.forEach((h, j) => set(3, j + 1, h));
+  months.forEach((m, k) => {
+    const r = MC_FIRST + k;
+    set(r, 1, { d: m + '-01' });
+    [42000, 60000, 25000, 18000, 6000 + k * 1500, 3500, 8000, 12000, k === 2 ? 40000 : 9000, 30000 + k * 9000].forEach((v, j) => set(r, 2 + j, v));
+  });
 })();
 
 // ===================================================================== start
