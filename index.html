@@ -295,6 +295,46 @@
   tr.pc-row { cursor: pointer; } tr.pc-row.sel td { background: rgba(248,211,58,.08); }
   #pcTip { position: fixed; z-index: 50; pointer-events: none; background: #03180c; border: 1px solid var(--gold); border-radius: 10px; padding: 7px 10px; font-size: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
 
+  /* MC budget */
+  .mc-bar { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
+  .mc-bar label { margin-top: 0; }
+  .mc-ctl { flex: 0 0 auto; min-width: 240px; } .mc-yr { min-width: 110px; } .mc-lc { flex: 1; min-width: 220px; }
+  .mc-month { flex: 1; min-width: 280px; } .mc-month .seg { flex-wrap: wrap; } .mc-month .seg button { flex: 1 0 52px; padding: 8px 4px; }
+  .mc-go { min-width: 0; margin-left: auto; }
+  table.mc-edit td, table.mc-edit th { padding: 6px 8px; }
+  table.mc-edit td:first-child { white-space: nowrap; }
+  table.mc-edit input { width: 100%; min-width: 92px; padding: 7px 8px; text-align: right; border-radius: 10px; font-variant-numeric: tabular-nums; }
+  table.mc-edit input::-webkit-inner-spin-button { display: none; } table.mc-edit input { -moz-appearance: textfield; }
+  table.mc-edit tr.calc td { color: var(--ink); }
+  table.mc-edit tr.surplus td { font-weight: 700; color: var(--gold); background: rgba(248,211,58,.07); border-top: 1.5px solid var(--gold); }
+  table.mc-edit tr.surplus td.neg { color: var(--bad); }
+  .mc-save { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+  #mbDirty { color: var(--warn); }
+  .mc-empty { text-align: center; padding: 34px 20px; }
+  .mc-cols { position: relative; display: flex; gap: 10px; height: 230px; padding: 22px 0 26px; }
+  .mc-cols .zero { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); opacity: .6; }
+  .mc-col { position: relative; flex: 1; min-width: 0; cursor: pointer; border-radius: 10px; }
+  #mdSurplusTable td:first-child { white-space: nowrap; }
+  .mc-col:hover, .mc-col.sel { background: rgba(248,211,58,.06); }
+  .mc-col .cbar { position: absolute; left: 22%; right: 22%; background: linear-gradient(0deg, #2f7d45, #8fc46f 55%, var(--gold)); }
+  .mc-col .cbar.up { border-radius: 4px 4px 0 0; } .mc-col .cbar.dn { border-radius: 0 0 4px 4px; background: linear-gradient(180deg, #7a1f17, var(--bad)); }
+  .mc-col.sel .cbar { box-shadow: 0 0 16px var(--glow); outline: 2px solid var(--gold); outline-offset: 2px; }
+  .mc-col .v { position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mc-col .m { position: absolute; bottom: -24px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .mc-col.sel .m { color: var(--gold); font-weight: 700; }
+  .mix { margin-bottom: 18px; } .mix:last-child { margin-bottom: 0; }
+  .mix .t { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+  .mix .t b { color: var(--ink); letter-spacing: 0; }
+  .mix .stack { display: flex; gap: 2px; height: 26px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.05); }
+  .mix .stack span { height: 100%; min-width: 2px; }
+  .mix .stack span:first-child { border-radius: 4px 0 0 4px; } .mix .stack span:last-child { border-radius: 0 4px 4px 0; }
+  .mix .leg { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 14px; margin-top: 10px; font-size: 12px; }
+  .mix .leg div { display: flex; align-items: center; gap: 7px; } .mix .leg i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .mix .leg .val { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); }
+  #mdSurplusTable tr[data-lc] { cursor: pointer; } #mdSurplusTable tr[data-lc]:hover td { background: rgba(248,211,58,.06); }
+  #mdSurplusTable td.selm, #mdSurplusTable th.selm { background: rgba(248,211,58,.08); }
+  @media (max-width: 640px) { .mc-ctl, .mc-lc, .mc-month { min-width: 100%; } .mc-go { margin-left: 0; } .mc-cols { gap: 4px; } .mc-col .v { font-size: 9px; } }
+
   /* Petty cash: hero, podium, leaderboard */
   .pc-hero { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
   .pc-hero .big { grid-row: span 1; background: radial-gradient(400px 160px at 0% 0%, rgba(248,211,58,.22), transparent 70%), var(--card); border: 2px solid var(--gold); border-radius: 22px; padding: 18px 22px; box-shadow: 0 0 30px rgba(248,211,58,.12); }
@@ -389,6 +429,7 @@
           <a class="chip" href="#events"><img src="assets/icons/report.png" alt="">Event budgets</a>
           <a class="chip" href="#reserve"><img src="assets/icons/safe.png" alt="">LC balances</a>
           <a class="chip" href="#petty"><img src="assets/icons/wallet.png" alt="">Petty cash</a>
+          <a class="chip" href="#mcbudget"><img src="assets/icons/pie.png" alt="">MC budget</a>
         </div>
       </div>
       <figure class="polaroid" style="margin:0">
@@ -419,6 +460,11 @@
         <img class="sticker" src="assets/azooza.png" alt=""><img class="ico" src="assets/icons/wallet.png" alt="">
         <h2>Petty cash</h2>
         <p>AIESEC in Egypt petty cash dashboard: every LC's petty cash and budgeted expenses.</p>
+      </a>
+      <a class="box" href="#mcbudget">
+        <img class="sticker" src="assets/fakka.png" alt=""><img class="ico" src="assets/icons/pie.png" alt="">
+        <h2>MC budget</h2>
+        <p>Plan each LC's month by month budget for S1 (Aug–Dec) or S2 (Jan–Jul) and see every LC's expected surplus on a dashboard.</p>
       </a>
     </div>
     <div class="parade" id="parade"></div>
@@ -582,6 +628,46 @@
     <div class="card"><h3>All LCs</h3><div class="table-wrap"><table id="pcTable"></table></div>
       <p class="muted small" id="pcNote" style="margin:10px 0 0"></p></div>
   </section>
+
+  <!-- MC BUDGET: plan per LC -->
+  <section id="page-mcbudget" class="hidden">
+    <a class="back" href="#home">← Home</a>
+    <div class="page-head"><img class="sticker float" src="assets/fakka.png" alt=""><h2>MC budget</h2><img class="ico" src="assets/icons/pie.png" alt=""></div>
+    <div class="card mc-bar">
+      <div class="mc-ctl"><label>Term</label>
+        <div class="seg" id="mbTerm"><button data-v="S1">S1 · Aug–Dec</button><button data-v="S2">S2 · Jan–Jul</button></div></div>
+      <div class="mc-ctl mc-yr"><label>Year</label><select id="mbYear"></select></div>
+      <div class="mc-ctl mc-lc"><label>LC</label><select id="mbLc"></select></div>
+      <div class="mc-ctl mc-go"><a class="btn ghost" href="#mcdash" style="text-decoration:none;display:inline-block">📊 Dashboard</a></div>
+    </div>
+    <div class="tiles" id="mbTiles"></div>
+    <div class="card">
+      <div class="lb-head"><h3 id="mbTitle" style="margin:0">Budget</h3><span class="muted small">All amounts in EGP</span></div>
+      <div class="table-wrap"><table id="mbTable" class="mc-edit"></table></div>
+      <p class="muted small" id="mbNote" style="margin:10px 0 0"></p>
+      <div class="mc-save"><span class="muted small" id="mbDirty"></span><button class="btn" id="mbSave">Save this LC's budget</button></div>
+    </div>
+    <div class="card mc-explain">
+      <h3>How the expected surplus works</h3>
+      <p class="muted" style="margin:0">Expected surplus of a month = <b>revenue of the month</b> (OGX revenue + ICX slots + realizations profit)
+        − <b>expenses of the month</b> (office + recruitment + subsidies + operation cost B2C) − <b>expenses planned for the next month</b>, so the money for next month is kept aside.
+        Example: Alexandria plans 1,000 revenue and 220 expenses this month and 200 expenses next month → expected surplus 1,000 − 220 − 200 = <b>580</b>.
+        For the last month of a term, the next month's expenses come from the next term's budget once it is filled.</p>
+    </div>
+  </section>
+
+  <!-- MC BUDGET DASHBOARD -->
+  <section id="page-mcdash" class="hidden">
+    <a class="back" href="#mcbudget">← MC budget</a>
+    <div class="page-head"><img class="sticker float" src="assets/fakka.png" alt=""><h2>MC budget dashboard</h2><img class="ico" src="assets/icons/report.png" alt=""></div>
+    <div class="card mc-bar">
+      <div class="mc-ctl"><label>Term</label>
+        <div class="seg" id="mdTerm"><button data-v="S1">S1 · Aug–Dec</button><button data-v="S2">S2 · Jan–Jul</button></div></div>
+      <div class="mc-ctl mc-yr"><label>Year</label><select id="mdYear"></select></div>
+      <div class="mc-ctl mc-month"><label>Month</label><div class="seg" id="mdMonth"></div></div>
+    </div>
+    <div id="mdBody"></div>
+  </section>
 </main>
 
 <footer class="site">Baksana Forever · AIESEC in Egypt Finance &nbsp;·&nbsp; <a href="#home" id="memLink">🕯 In memory of Youssef Khaled</a></footer>
@@ -650,6 +736,8 @@ const LOGIC = {
   async lcBalances() { return rpc('lcBalances'); },
   async lcAdd(d) { return rpc('lcAdd', d); },
   async pettyCash() { return rpc('pettyCash'); },
+  async mcBudget(d) { return mcBudget_(d); },
+  async mcSave(d) { return mcSave_(d); },
 
   async init() {
     const [, [is]] = await Promise.all([refreshMeta(), read(A1(IS, 1, 3, 140, 4))]);
@@ -1017,11 +1105,11 @@ function makeCombo(sel) {
   sync();
 }
 function setSelect(sel, v) { sel.value = v; if (sel._sync) sel._sync(); }
-['cfCategory', 'cfMonth', 'evItem', 'rsLc'].forEach(id => makeCombo($(id)));
+['cfCategory', 'cfMonth', 'evItem', 'rsLc', 'mbLc'].forEach(id => makeCombo($(id)));
 
 // ===================================================================== routing
 let INIT = null;
-const PAGES = ['connect', 'home', 'cashflow', 'events', 'new-event', 'event', 'reserve', 'petty'];
+const PAGES = ['connect', 'home', 'cashflow', 'events', 'new-event', 'event', 'reserve', 'petty', 'mcbudget', 'mcdash'];
 function show(name) {
   const was = PAGES.find(p => !$('page-' + p).classList.contains('hidden'));
   PAGES.forEach(p => $('page-' + p).classList.toggle('hidden', p !== name));
@@ -1039,6 +1127,7 @@ function route() {
   if (page === 'new-event') wzStart();
   if (page === 'reserve') loadReserve();
   if (page === 'petty') loadPetty();
+  if (page === 'mcbudget' || page === 'mcdash') loadMc(page);
 }
 window.addEventListener('hashchange', route);
 
@@ -1476,7 +1565,8 @@ function renderPetty() {
 // Hover tooltip for the dashboard (bars, meters, months)
 (() => {
   const tip = document.createElement('div'); tip.id = 'pcTip'; tip.className = 'hidden'; document.body.appendChild(tip);
-  $('page-petty').addEventListener('mousemove', e => {
+  ['page-petty', 'page-mcdash'].forEach(id => {
+  $(id).addEventListener('mousemove', e => {
     const t = e.target.closest('[data-tip]');
     if (!t) { tip.classList.add('hidden'); return; }
     const [h, ...rest] = t.dataset.tip.split('|');
@@ -1485,8 +1575,332 @@ function renderPetty() {
     const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   });
-  $('page-petty').addEventListener('mouseleave', () => tip.classList.add('hidden'));
+  $(id).addEventListener('mouseleave', () => tip.classList.add('hidden'));
+  });
 })();
+
+// ===================================================================== MC budget (S1 = Aug–Dec, S2 = Jan–Jul)
+// Stored in the finance sheet, one tab per term: "[MC BUDGET] S1 2026", one row per LC per month.
+// A LC | B Month | C Office | D Recruitment | E Subsidies | F OGX revenue | G ICX slots | H Realizations profit
+// I Operation cost (B2C) | J Total revenue | K Total expenses | L Next month expenses | M Expected surplus | N Last update
+const MC_PREFIX = '[MC BUDGET] ', MC_FIRST = 4;
+const MC_LCS = Object.keys(LC_LABELS);
+const MC_FIELDS = [ // sheet columns C..I, in this order
+  { k: 'office', name: 'Office', group: 'Overhead cost', kind: 'exp' },
+  { k: 'recruitment', name: 'Recruitment', group: 'Overhead cost', kind: 'exp' },
+  { k: 'subsidies', name: 'Subsidies', group: 'Overhead cost', kind: 'exp' },
+  { k: 'ogx', name: 'OGX revenue', group: 'Revenue', kind: 'rev' },
+  { k: 'icx', name: 'ICX slots', group: 'Revenue', kind: 'rev' },
+  { k: 'real', name: 'Realizations profit', group: 'Revenue', kind: 'rev' },
+  { k: 'b2c', name: 'Operation cost (B2C)', group: 'Operation cost', kind: 'exp' },
+];
+const MC_HEAD = ['LC', 'Month', 'Office', 'Recruitment', 'Subsidies', 'OGX revenue', 'ICX slots', 'Realizations profit', 'Operation cost (B2C)',
+  'Total revenue', 'Total expenses', 'Next month expenses', 'Expected surplus', 'Last update'];
+const mcMonths = (t, y) => (t === 'S1' ? [8, 9, 10, 11, 12] : [1, 2, 3, 4, 5, 6, 7]).map(m => `${y}-${String(m).padStart(2, '0')}`);
+const mcTab = (t, y) => `${MC_PREFIX}${t} ${y}`;
+const mcNextTerm = (t, y) => t === 'S1' ? ['S2', y + 1] : ['S1', y];
+const mcTermOf = ym => { const [y, m] = ym.split('-').map(Number); return m >= 8 ? ['S1', y] : ['S2', y]; };
+const mcTermLabel = (t, y) => `${t} · ${t === 'S1' ? 'Aug–Dec' : 'Jan–Jul'} ${y}`;
+const nextMonth = ym => { let [y, m] = ym.split('-').map(Number); if (++m > 12) { m = 1; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
+const monShort = m => new Date(m + '-01T00:00:00').toLocaleString('en-US', { month: 'short' });
+const mcEmpty = () => Object.fromEntries(MC_FIELDS.map(f => [f.k, 0]));
+const mcRev = v => v.ogx + v.icx + v.real;
+const mcExp = v => v.office + v.recruitment + v.subsidies + v.b2c;
+
+async function mcReadTab_(tab) {
+  const info = sheetInfo(tab);
+  if (!info) return { exists: false, rows: [] };
+  if (info.rows < MC_FIRST) return { exists: true, rows: [] };
+  const [vals] = await read(A1(tab, MC_FIRST, 1, info.rows, 9));
+  const rows = [];
+  vals.forEach((r, i) => {
+    const lc = String(r[0] ?? '').trim();
+    const m = isDate(r[1]) ? r[1].d.slice(0, 7) : String(r[1] ?? '').slice(0, 7);
+    if (!lc || !/^\d{4}-\d{2}$/.test(m)) return;
+    const v = {}; MC_FIELDS.forEach((f, j) => { v[f.k] = num(r[2 + j]); });
+    rows.push({ row: MC_FIRST + i, lc, month: m, v });
+  });
+  return { exists: true, rows };
+}
+
+function mcRowValues(lc, m, r, nextTab, vals, stamp) {
+  const nq = q(nextTab);
+  return [lc, { d: m + '-01' }, ...vals, `=F${r}+G${r}+H${r}`, `=C${r}+D${r}+E${r}+I${r}`,
+    `=SUMIFS($K$${MC_FIRST}:$K,$A$${MC_FIRST}:$A,A${r},$B$${MC_FIRST}:$B,EDATE(B${r},1))+IFERROR(SUMIFS(INDIRECT("${nq}!K${MC_FIRST}:K"),INDIRECT("${nq}!A${MC_FIRST}:A"),A${r},INDIRECT("${nq}!B${MC_FIRST}:B"),EDATE(B${r},1)),0)`,
+    `=J${r}-K${r}-L${r}`, stamp];
+}
+
+function mcCreateOps(t, y) {
+  const tab = mcTab(t, y), months = mcMonths(t, y), nextTab = mcTab(...mcNextTerm(t, y)), rows = [];
+  MC_LCS.forEach(lc => months.forEach(m => rows.push(mcRowValues(lc, m, MC_FIRST + rows.length, nextTab, MC_FIELDS.map(() => ''), ''))));
+  const last = MC_FIRST + rows.length - 1;
+  return [
+    { op: 'addSheet', name: tab },
+    { op: 'set', range: A1(tab, 1, 1), values: [['MC budget · ' + mcTermLabel(t, y) + ' (EGP)']] },
+    { op: 'format', range: A1(tab, 1, 1), bold: true, fontSize: 14 },
+    { op: 'set', range: A1(tab, 2, 1), values: [['Expected surplus = total revenue − total expenses of the month − expenses planned for the next month. Filled from the website (MC budget).']] },
+    { op: 'set', range: A1(tab, 3, 1, 3, 14), values: [MC_HEAD] },
+    { op: 'format', range: A1(tab, 3, 1, 3, 14), bold: true, background: '#e8f1fd' },
+    { op: 'set', range: A1(tab, MC_FIRST, 1, last, 14), values: rows },
+    { op: 'format', range: A1(tab, MC_FIRST, 2, 1000, 2), numberFormat: 'mmm yyyy' },
+    { op: 'format', range: A1(tab, MC_FIRST, 3, 1000, 13), numberFormat: '#,##0' },
+    { op: 'format', range: A1(tab, MC_FIRST, 13, 1000, 13), bold: true },
+    { op: 'freeze', sheet: tab, rows: 3 },
+    { op: 'colWidth', sheet: tab, col: 1, px: 150 }, { op: 'colWidth', sheet: tab, col: 14, px: 230 },
+  ];
+}
+
+async function mcBudget_(d) {
+  const t = d.term, y = Number(d.year);
+  if (!['S1', 'S2'].includes(t) || !(y > 2000)) throw new Error('Choose a term and a year');
+  await refreshMeta();
+  const months = mcMonths(t, y), tab = mcTab(t, y), [nt, ny] = mcNextTerm(t, y);
+  const [cur, nxt] = await Promise.all([mcReadTab_(tab), mcReadTab_(mcTab(nt, ny))]);
+  const data = {};
+  const lcRow = lc => { if (!data[lc]) { data[lc] = {}; months.forEach(m => { data[lc][m] = mcEmpty(); }); } return data[lc]; };
+  MC_LCS.forEach(lcRow);
+  cur.rows.forEach(r => { if (months.includes(r.month)) lcRow(r.lc)[r.month] = r.v; });
+  const after = nextMonth(months[months.length - 1]), nextExp = {};
+  nxt.rows.forEach(r => { if (r.month === after) nextExp[r.lc] = (nextExp[r.lc] || 0) + mcExp(r.v); });
+  return { term: t, year: y, months, tab, exists: cur.exists, data, nextExp, nextTerm: [nt, ny], nextExists: nxt.exists };
+}
+
+async function mcSave_(d) {
+  const t = d.term, y = Number(d.year), lc = String(d.lc || '').trim();
+  if (!['S1', 'S2'].includes(t) || !(y > 2000)) throw new Error('Choose a term and a year');
+  if (!lc) throw new Error('Choose an LC');
+  const months = mcMonths(t, y), tab = mcTab(t, y), nextTab = mcTab(...mcNextTerm(t, y));
+  const vals = months.map(m => MC_FIELDS.map(f => {
+    const v = Number((d.values[m] || {})[f.k] || 0);
+    if (!isFinite(v) || v < 0) throw new Error(`${f.name} in ${monthName(m)} must be 0 or more`);
+    return v;
+  }));
+  await refreshMeta();
+  if (!sheetInfo(tab)) {
+    try { await write(mcCreateOps(t, y)); } catch (err) { if (!/already exists/.test(err.message)) throw err; }
+    await refreshMeta();
+  }
+  const cur = await mcReadTab_(tab);
+  const stamp = 'Website · ' + META.user + ' · ' + META.today, ops = [];
+  months.forEach((m, i) => {
+    const hit = cur.rows.find(r => r.lc === lc && r.month === m);
+    if (hit) ops.push({ op: 'set', range: A1(tab, hit.row, 3, hit.row, 9), values: [vals[i]] }, { op: 'set', range: A1(tab, hit.row, 14), values: [[stamp]] });
+    else ops.push({ op: 'putNextRow', sheet: tab, from: MC_FIRST, to: sheetInfo(tab).maxRows, scanFrom: 1, scanTo: 2, col: 1, values: mcRowValues(lc, m, '{r}', nextTab, vals[i], stamp) });
+  });
+  await write(ops);
+  return { tab };
+}
+
+// ---------- page state
+let MC = null, mcDirty = false, mcLoading = 0;
+const MCS = (() => { const [t, y] = mcTermOf(today().slice(0, 7)); return { term: t, year: y, lc: MC_LCS[0], month: '' }; })();
+
+function mcCalc(lc) { // per month: revenue, expenses, next month's expenses, expected surplus
+  const months = MC.months, d = MC.data[lc] || {};
+  return months.map((m, i) => {
+    const v = d[m] || mcEmpty(), rev = mcRev(v), exp = mcExp(v);
+    const next = i < months.length - 1 ? mcExp(d[months[i + 1]] || mcEmpty()) : (MC.nextExp[lc] || 0);
+    return { m, v, rev, exp, next, surplus: rev - exp - next };
+  });
+}
+
+function mcSyncControls() {
+  const y0 = Number(today().slice(0, 4)), years = [y0 - 1, y0, y0 + 1, y0 + 2];
+  if (!years.includes(MCS.year)) years.push(MCS.year);
+  ['mb', 'md'].forEach(p => {
+    setSeg(p + 'Term', MCS.term);
+    const sel = $(p + 'Year');
+    sel.innerHTML = years.sort().map(y => `<option value="${y}">${y}</option>`).join('');
+    sel.value = MCS.year;
+  });
+  if (!$('mbLc').options.length) $('mbLc').innerHTML = MC_LCS.map(l => `<option value="${esc(l)}">${esc(lcLabel(l))}</option>`).join('');
+  setSelect($('mbLc'), MCS.lc);
+}
+
+function mcLeaveOk() {
+  return !mcDirty || confirm(`You have unsaved changes in ${lcLabel(MCS.lc)}'s budget. Leave without saving?`);
+}
+
+async function loadMc(page) {
+  mcSyncControls();
+  const want = MCS.term + ' ' + MCS.year, ticket = ++mcLoading;
+  if (!MC || MC.term + ' ' + MC.year !== want) {
+    MC = null; mcDirty = false;
+    $('mbTable').innerHTML = '<tr><td class="muted">Loading the MC budget…</td></tr>'; $('mbTiles').innerHTML = '';
+    $('mdBody').innerHTML = '<div class="card muted">Loading the MC budget…</div>';
+  }
+  try {
+    if (mcDirty && MC) { if (page === 'mcbudget') renderMcEditor(); else renderMcDash(); return; } // keep what is being typed
+    const fresh = await api('mcBudget', { term: MCS.term, year: MCS.year });
+    if (ticket !== mcLoading) return;
+    MC = fresh;
+    if (!MC.data[MCS.lc]) MCS.lc = MC_LCS[0];
+    if (!MC.months.includes(MCS.month)) MCS.month = MC.months.includes(today().slice(0, 7)) ? today().slice(0, 7) : MC.months[0];
+    if (page === 'mcbudget') renderMcEditor(); else renderMcDash();
+  } catch (err) { if (ticket === mcLoading) { $('mbTable').innerHTML = ''; $('mdBody').innerHTML = ''; toast(err.message, true); } }
+}
+
+function mcSetTerm(t, y) {
+  if (t === MCS.term && y === MCS.year) return;
+  if (!mcLeaveOk()) { mcSyncControls(); return; }
+  MCS.term = t; MCS.year = y; MCS.month = ''; mcDirty = false; MC = null;
+  loadMc(location.hash === '#mcdash' ? 'mcdash' : 'mcbudget');
+}
+['mb', 'md'].forEach(p => {
+  $(p + 'Term').addEventListener('change', () => mcSetTerm(segValue(p + 'Term'), MCS.year));
+  $(p + 'Year').addEventListener('change', () => mcSetTerm(MCS.term, Number($(p + 'Year').value)));
+});
+$('mbLc').addEventListener('change', () => {
+  const lc = $('mbLc').value;
+  if (!lc || lc === MCS.lc) return;
+  if (!mcLeaveOk()) { setSelect($('mbLc'), MCS.lc); return; }
+  MCS.lc = lc; mcDirty = false;
+  if (MC) renderMcEditor();
+});
+window.addEventListener('beforeunload', e => { if (mcDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- editor: one LC, every month of the term
+function renderMcEditor() {
+  const lc = MCS.lc, months = MC.months, d = MC.data[lc];
+  $('mbTitle').textContent = `${lcLabel(lc)} · ${mcTermLabel(MC.term, MC.year)}`;
+  const inp = (m, k) => { const v = d[m][k]; return `<input type="number" min="0" step="any" inputmode="decimal" data-m="${m}" data-k="${k}" value="${v ? v : ''}" placeholder="0">`; };
+  let html = `<tr><th>Line</th>${months.map(m => `<th class="num">${monShort(m)}</th>`).join('')}<th class="num">Term total</th></tr>`;
+  let group = '';
+  MC_FIELDS.forEach(f => {
+    if (f.group !== group) { group = f.group; html += `<tr class="group"><td colspan="${months.length + 2}">${esc(group)}</td></tr>`; }
+    html += `<tr><td>${esc(f.name)}</td>${months.map(m => `<td>${inp(m, f.k)}</td>`).join('')}<td class="num" data-tot="${f.k}"></td></tr>`;
+  });
+  html += `<tr class="group"><td colspan="${months.length + 2}">Expected surplus</td></tr>` +
+    [['rev', 'Total revenue'], ['exp', 'Total expenses'], ['next', "Next month's expenses"], ['surplus', 'Expected surplus']].map(([k, n]) =>
+      `<tr class="calc${k === 'surplus' ? ' surplus' : ''}"><td>${n}</td>${months.map(m => `<td class="num" data-c="${k}" data-m="${m}"></td>`).join('')}<td class="num" data-ct="${k}"></td></tr>`).join('');
+  $('mbTable').innerHTML = html;
+  mcRefreshCalc();
+  const [nt, ny] = MC.nextTerm, lastM = months[months.length - 1];
+  $('mbNote').textContent = (MC.exists ? `Saved in the "${MC.tab}" tab of the finance sheet.` : `Nothing saved for ${mcTermLabel(MC.term, MC.year)} yet. Saving creates the "${MC.tab}" tab in the finance sheet.`) +
+    ` ${monShort(lastM)}'s next month expenses come from ${monthName(nextMonth(lastM))} in ${mcTermLabel(nt, ny)}` + (MC.nextExists ? '.' : ' (not planned yet, counted as 0).');
+}
+
+function mcRefreshCalc() {
+  const lc = MCS.lc, calc = mcCalc(lc), tot = { rev: 0, exp: 0 };
+  calc.forEach(c => {
+    ['rev', 'exp', 'next', 'surplus'].forEach(k => {
+      const td = $('mbTable').querySelector(`td[data-c="${k}"][data-m="${c.m}"]`);
+      td.textContent = fmt(c[k]); td.classList.toggle('neg', k === 'surplus' && c[k] < 0);
+    });
+    tot.rev += c.rev; tot.exp += c.exp;
+  });
+  MC_FIELDS.forEach(f => { $('mbTable').querySelector(`td[data-tot="${f.k}"]`).textContent = fmt(calc.reduce((s, c) => s + c.v[f.k], 0)); });
+  $('mbTable').querySelector('td[data-ct="rev"]').textContent = fmt(tot.rev);
+  $('mbTable').querySelector('td[data-ct="exp"]').textContent = fmt(tot.exp);
+  const cm = MC.months.includes(today().slice(0, 7)) ? today().slice(0, 7) : MC.months[0], cur = calc.find(c => c.m === cm);
+  $('mbTiles').innerHTML = tile('Term revenue', fmt(tot.rev), 'EGP · ' + esc(lcLabel(lc))) + tile('Term expenses', fmt(tot.exp), 'EGP') +
+    tile('Term net', money(tot.rev - tot.exp), 'revenue − expenses') +
+    tile('Expected surplus · ' + monShort(cm), money(cur.surplus), `${fmt(cur.rev)} − ${fmt(cur.exp)} − ${fmt(cur.next)} next month`);
+  $('mbDirty').textContent = mcDirty ? '● Unsaved changes' : '';
+}
+
+$('mbTable').addEventListener('input', e => {
+  const i = e.target.closest('input[data-k]'); if (!i || !MC) return;
+  const v = Number(i.value);
+  MC.data[MCS.lc][i.dataset.m][i.dataset.k] = isFinite(v) && v > 0 ? v : 0;
+  mcDirty = true; mcRefreshCalc();
+});
+// Enter moves down a column, like a spreadsheet
+$('mbTable').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches('input[data-k]')) return;
+  e.preventDefault();
+  const all = [...$('mbTable').querySelectorAll(`input[data-m="${e.target.dataset.m}"]`)], i = all.indexOf(e.target);
+  (all[i + 1] || all[0]).focus(); (all[i + 1] || all[0]).select();
+});
+
+$('mbSave').addEventListener('click', e => busy(e.target, async () => {
+  if (!MC) throw new Error('Wait until the budget is loaded');
+  const lc = MCS.lc;
+  await api('mcSave', { term: MC.term, year: MC.year, lc, values: MC.data[lc] });
+  mcDirty = false; MC.exists = true;
+  toast(`Saved ${lcLabel(lc)}'s budget for ${mcTermLabel(MC.term, MC.year)}`);
+  renderMcEditor();
+}));
+
+// ---------- dashboard
+const MC_REV_MIX = [['ogx', 'OGX revenue', '#b8901c'], ['icx', 'ICX slots', '#2fa89f'], ['real', 'Realizations profit', '#9b7fe8']];
+const MC_EXP_MIX = [['office', 'Office', '#b8901c'], ['recruitment', 'Recruitment', '#2fa89f'], ['subsidies', 'Subsidies', '#9b7fe8'], ['b2c', 'Operation cost (B2C)', '#d9733f']];
+
+function renderMcDash() {
+  const months = MC.months, m = MCS.month;
+  $('mdMonth').innerHTML = months.map(x => `<button data-v="${x}"${x === m ? ' class="on"' : ''}>${monShort(x)}</button>`).join('');
+  const lcs = Object.keys(MC.data);
+  const rows = lcs.map(lc => { const c = mcCalc(lc); return { lc, c, cur: c.find(x => x.m === m) }; });
+  const any = rows.some(r => r.c.some(x => x.rev || x.exp));
+  if (!any) {
+    $('mdBody').innerHTML = `<div class="card mc-empty"><h3>No budget for ${esc(mcTermLabel(MC.term, MC.year))} yet</h3>
+      <p class="muted">Fill each LC's budget first, then the dashboard shows the expected surplus.</p><a class="btn" href="#mcbudget" style="text-decoration:none;display:inline-block">Fill the MC budget</a></div>`;
+    return;
+  }
+  const S = k => rows.reduce((s, r) => s + r.cur[k], 0);
+  const tot = { rev: S('rev'), exp: S('exp'), next: S('next'), surplus: S('surplus') };
+  const red = rows.filter(r => r.cur.surplus < 0);
+  const mini = (ic, label, v, cls = '') => `<div class="mini"><div class="label"><img src="assets/icons/${ic}.png" alt="">${label}</div><div class="value ${cls}">${v}</div></div>`;
+  const tipOf = r => `${lcLabel(r.lc)} · ${monthName(m)}|Revenue ${fmt(r.cur.rev)} EGP|Expenses ${fmt(r.cur.exp)} EGP|Next month expenses ${fmt(r.cur.next)} EGP|Expected surplus ${fmt(r.cur.surplus)} EGP`;
+
+  // leaderboard: expected surplus of the month, most first
+  const sorted = rows.slice().sort((a, b) => b.cur.surplus - a.cur.surplus);
+  const top = Math.max(1, ...sorted.map(r => Math.abs(r.cur.surplus)));
+  const lbRow = (r, i) => { const v = r.cur.surplus, w = Math.max(v ? 1 : 0, Math.abs(v) / top * 100);
+    return `<div class="lb-row" data-tip="${esc(tipOf(r))}"><span class="rk">${i + 1}</span><span class="nm">${esc(lcLabel(r.lc))}</span>
+      <div class="tr"><span class="fl${v < 0 ? ' red' : ''}" data-w="${w}"></span><span class="am${w < 22 ? ' out' : ''}" style="${w < 22 ? `left:calc(${w}% + 8px)` : ''}">${fmt(v)}</span></div>
+      <span class="sh">${v < 0 ? 'deficit' : ''}</span></div>`; };
+
+  // MC total expected surplus, month by month
+  const mt = months.map(x => { const o = { m: x, rev: 0, exp: 0, next: 0, surplus: 0 }; rows.forEach(r => { const c = r.c.find(y => y.m === x); ['rev', 'exp', 'next', 'surplus'].forEach(k => { o[k] += c[k]; }); }); return o; });
+  const pMax = Math.max(0, ...mt.map(x => x.surplus)), nMax = Math.max(0, ...mt.map(x => -x.surplus)), span = (pMax + nMax) || 1, zero = pMax / span * 100;
+  const cols = mt.map(x => { const h = Math.abs(x.surplus) / span * 100, up = x.surplus >= 0;
+    return `<div class="mc-col${x.m === m ? ' sel' : ''}" data-month="${x.m}" data-tip="MC total · ${monthName(x.m)}|Revenue ${fmt(x.rev)} EGP|Expenses ${fmt(x.exp)} EGP|Next month expenses ${fmt(x.next)} EGP|Expected surplus ${fmt(x.surplus)} EGP">
+      <span class="cbar ${up ? 'up' : 'dn'}" style="${up ? `bottom:${100 - zero}%` : `top:${zero}%`};height:${h}%"></span>
+      <span class="v" style="${up ? `bottom:calc(${100 - zero + h}% + 3px)` : `top:calc(${zero + h}% + 3px)`}">${fmt(x.surplus)}</span>
+      <span class="m">${monShort(x.m)}</span></div>`; }).join('');
+
+  // revenue and expense mix for the month (MC total)
+  const mix = (title, parts) => { const vals = parts.map(([k, n, col]) => ({ n, col, v: rows.reduce((s, r) => s + r.cur.v[k], 0) })), t = vals.reduce((s, x) => s + x.v, 0);
+    return `<div class="mix"><div class="t"><span>${title}</span><b>${fmt(t)} EGP</b></div>
+      <div class="stack">${t ? vals.filter(x => x.v > 0).map(x => `<span style="width:${x.v / t * 100}%;background:${x.col}" data-tip="${esc(x.n)}|${fmt(x.v)} EGP · ${(x.v / t * 100).toFixed(1)}%"></span>`).join('') : ''}</div>
+      <div class="leg">${vals.map(x => `<div><i style="background:${x.col}"></i>${esc(x.n)}<span class="val">${fmt(x.v)}${t ? ` · ${(x.v / t * 100).toFixed(0)}%` : ''}</span></div>`).join('')}</div></div>`; };
+
+  // table: expected surplus per LC per month
+  const table = `<tr><th>LC</th>${months.map(x => `<th class="num${x === m ? ' selm' : ''}">${monShort(x)}</th>`).join('')}<th class="num">Term revenue</th><th class="num">Term expenses</th><th class="num">Term net</th></tr>` +
+    sorted.map(r => { const tr = r.c.reduce((s, x) => s + x.rev, 0), te = r.c.reduce((s, x) => s + x.exp, 0);
+      return `<tr data-lc="${esc(r.lc)}"><td><b>${esc(lcLabel(r.lc))}</b></td>${r.c.map(x => `<td class="num${x.m === m ? ' selm' : ''}">${money(x.surplus)}</td>`).join('')}
+        <td class="num">${fmt(tr)}</td><td class="num">${fmt(te)}</td><td class="num"><b>${money(tr - te)}</b></td></tr>`; }).join('') +
+    `<tr class="total"><td>MC total</td>${mt.map(x => `<td class="num">${fmt(x.surplus)}</td>`).join('')}<td class="num">${fmt(mt.reduce((s, x) => s + x.rev, 0))}</td><td class="num">${fmt(mt.reduce((s, x) => s + x.exp, 0))}</td><td class="num">${fmt(mt.reduce((s, x) => s + x.rev - x.exp, 0))}</td></tr>`;
+
+  $('mdBody').innerHTML = (mcDirty ? `<div class="card" style="border-color:var(--warn);color:var(--warn)">● This includes unsaved changes in ${esc(lcLabel(MCS.lc))}'s budget. <a href="#mcbudget" style="color:var(--gold)">Go back and save them</a>.</div>` : '') + `
+    <div class="pc-hero"><div class="big"><div class="label">Expected surplus · all LCs · ${esc(monthName(m))}</div><div class="value" id="mdCount">0</div>
+      <div class="sub">EGP · ${fmt(tot.rev)} revenue − ${fmt(tot.exp)} expenses − ${fmt(tot.next)} next month</div></div>
+      ${mini('wallet', 'Revenue', fmt(tot.rev))}${mini('bags', 'Expenses', fmt(tot.exp))}${mini('time', 'Next month expenses', fmt(tot.next))}
+      ${mini('shield', 'LCs in deficit', red.length, red.length ? 'red' : '')}</div>
+    <div class="card lb-card"><div class="lb-head"><h3>Expected surplus by LC · ${esc(monthName(m))}</h3><span class="muted small">EGP · revenue − expenses − next month's expenses</span></div>
+      <div class="lb" id="mdBars">${sorted.map(lbRow).join('')}</div></div>
+    <div class="pc-grid">
+      <div class="card"><div class="lb-head"><h3>MC expected surplus by month</h3><span class="muted small">All LCs · EGP · click a month</span></div>
+        <div class="mc-cols" id="mdCols"><span class="zero" style="top:calc(22px + (100% - 48px) * ${zero / 100})"></span>${cols}</div></div>
+      <div class="card"><div class="lb-head"><h3>Where the money comes from and goes</h3><span class="muted small">All LCs · ${esc(monthName(m))}</span></div>
+        ${mix('Revenue', MC_REV_MIX)}${mix('Expenses', MC_EXP_MIX)}</div>
+    </div>
+    <div class="card"><h3>Expected surplus per LC per month</h3><div class="table-wrap"><table id="mdSurplusTable">${table}</table></div>
+      <p class="muted small" style="margin:10px 0 0">Click an LC to open its budget. Term net = all revenue − all expenses of the term. Read from the "${esc(MC.tab)}" tab.</p></div>`;
+  const el = $('mdCount'), t0 = performance.now(), goal = tot.surplus;
+  const step = t => { const k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(goal * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  el.classList.toggle('neg', goal < 0);
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#mdBars .fl').forEach(f => { f.style.width = f.dataset.w + '%'; })));
+}
+$('mdMonth').addEventListener('change', () => { MCS.month = segValue('mdMonth'); renderMcDash(); });
+$('mdBody').addEventListener('click', e => {
+  const col = e.target.closest('.mc-col[data-month]');
+  if (col) { MCS.month = col.dataset.month; renderMcDash(); return; }
+  const r = e.target.closest('tr[data-lc]');
+  if (r) { if (r.dataset.lc !== MCS.lc && !mcLeaveOk()) return; if (r.dataset.lc !== MCS.lc) mcDirty = false; MCS.lc = r.dataset.lc; location.hash = 'mcbudget'; }
+});
 
 // ===================================================================== login
 function showLogin(msg) {
@@ -1640,6 +2054,21 @@ async function demoRpc(action, d) {
   });
   throw new Error('Unknown action');
 }
+
+// Made-up MC budget for the demo: S1 2026 (Aug–Dec), filled for most LCs
+(() => {
+  const tab = mcTab('S1', 2026), months = mcMonths('S1', 2026);
+  demoBook[tab] = { cells: {}, maxRows: 1000 };
+  const set = (r, c, v) => { demoBook[tab].cells[r + ',' + c] = v; };
+  MC_HEAD.forEach((h, j) => set(3, j + 1, h));
+  let r = MC_FIRST;
+  MC_LCS.forEach((lc, i) => months.forEach((m, k) => {
+    const f = x => Math.round(((Math.sin(i * 3.7 + k * 1.3 + x) + 1) / 2) * 1000) * 10;
+    set(r, 1, lc); set(r, 2, { d: m + '-01' });
+    if (i % 7 !== 6) [f(1) / 4, f(2) / 5, f(3) / 6, f(4) * 1.4, f(5), f(6) / 2, f(7) / 3].forEach((v, j) => set(r, 3 + j, Math.round(v / 10) * 10));
+    r++;
+  }));
+})();
 
 // ===================================================================== start
 store.del('fin_key'); // left over from the old "API key" version
