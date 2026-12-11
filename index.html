@@ -649,7 +649,7 @@
     </div>
     <div class="card mc-explain">
       <h3>How the expected surplus works</h3>
-      <p class="muted" style="margin:0">Expected surplus of a month = <b>revenue of the month</b> (OGX revenue + ICX slots + realizations profit)
+      <p class="muted" style="margin:0">Expected surplus of a month = <b>revenue of the month</b> (OGX revenue + ICX slots + realizations profit + BD income + local conferences profit)
         − <b>expenses of the month</b> (office + recruitment + subsidies + operation cost B2C) − <b>expenses planned for the next month</b>, so the money for next month is kept aside.
         Example: Alexandria plans 1,000 revenue and 220 expenses this month and 200 expenses next month → expected surplus 1,000 − 220 − 200 = <b>580</b>.
         For the last month of a term, the next month's expenses come from the next term's budget once it is filled.</p>
@@ -1581,20 +1581,26 @@ function renderPetty() {
 
 // ===================================================================== MC budget (S1 = Aug–Dec, S2 = Jan–Jul)
 // Stored in the finance sheet, one tab per term: "[MC BUDGET] S1 2026", one row per LC per month.
-// A LC | B Month | C Office | D Recruitment | E Subsidies | F OGX revenue | G ICX slots | H Realizations profit
-// I Operation cost (B2C) | J Total revenue | K Total expenses | L Next month expenses | M Expected surplus | N Last update
+// A LC | B Month | C Office | D Recruitment | E Subsidies | F OGX revenue | G ICX slots | H Realizations profit | I BD income
+// J Local conferences profit | K Operation cost (B2C) | L Total revenue | M Total expenses | N Next month expenses
+// O Expected surplus | P Last update
+// (Tabs saved before BD income / Local conferences profit existed get those two columns inserted at their next save.)
 const MC_PREFIX = '[MC BUDGET] ', MC_FIRST = 4;
 const MC_LCS = Object.keys(LC_LABELS);
-const MC_FIELDS = [ // sheet columns C..I, in this order
+const MC_FIELDS = [ // sheet columns C..K, in this order
   { k: 'office', name: 'Office', group: 'Overhead cost', kind: 'exp' },
   { k: 'recruitment', name: 'Recruitment', group: 'Overhead cost', kind: 'exp' },
   { k: 'subsidies', name: 'Subsidies', group: 'Overhead cost', kind: 'exp' },
   { k: 'ogx', name: 'OGX revenue', group: 'Revenue', kind: 'rev' },
   { k: 'icx', name: 'ICX slots', group: 'Revenue', kind: 'rev' },
   { k: 'real', name: 'Realizations profit', group: 'Revenue', kind: 'rev' },
+  { k: 'bd', name: 'BD income', group: 'Revenue', kind: 'rev' },
+  { k: 'conf', name: 'Local conferences profit', group: 'Revenue', kind: 'rev' },
   { k: 'b2c', name: 'Operation cost (B2C)', group: 'Operation cost', kind: 'exp' },
 ];
-const MC_HEAD = ['LC', 'Month', 'Office', 'Recruitment', 'Subsidies', 'OGX revenue', 'ICX slots', 'Realizations profit', 'Operation cost (B2C)',
+const MC_NCOL = 16; // A..P
+const MC_OLD_COL = { office: 2, recruitment: 3, subsidies: 4, ogx: 5, icx: 6, real: 7, b2c: 8 }; // first layout (A..N), 0-based
+const MC_HEAD = ['LC', 'Month', 'Office', 'Recruitment', 'Subsidies', 'OGX revenue', 'ICX slots', 'Realizations profit', 'BD income', 'Local conferences profit', 'Operation cost (B2C)',
   'Total revenue', 'Total expenses', 'Next month expenses', 'Expected surplus', 'Last update'];
 const mcMonths = (t, y) => (t === 'S1' ? [8, 9, 10, 11, 12] : [1, 2, 3, 4, 5, 6, 7]).map(m => `${y}-${String(m).padStart(2, '0')}`);
 const mcTab = (t, y) => `${MC_PREFIX}${t} ${y}`;
@@ -1604,30 +1610,47 @@ const mcTermLabel = (t, y) => `${t} · ${t === 'S1' ? 'Aug–Dec' : 'Jan–Jul'}
 const nextMonth = ym => { let [y, m] = ym.split('-').map(Number); if (++m > 12) { m = 1; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
 const monShort = m => new Date(m + '-01T00:00:00').toLocaleString('en-US', { month: 'short' });
 const mcEmpty = () => Object.fromEntries(MC_FIELDS.map(f => [f.k, 0]));
-const mcRev = v => v.ogx + v.icx + v.real;
+const mcRev = v => v.ogx + v.icx + v.real + v.bd + v.conf;
 const mcExp = v => v.office + v.recruitment + v.subsidies + v.b2c;
 
 async function mcReadTab_(tab) {
   const info = sheetInfo(tab);
   if (!info) return { exists: false, rows: [] };
-  if (info.rows < MC_FIRST) return { exists: true, rows: [] };
-  const [vals] = await read(A1(tab, MC_FIRST, 1, info.rows, 9));
-  const rows = [];
+  const [all] = await read(A1(tab, MC_FIRST - 1, 1, Math.max(info.rows, MC_FIRST - 1), 11));
+  const old = String(all[0][8] ?? '').trim() === 'Operation cost (B2C)'; // saved before BD income / conferences were added
+  const vals = all.slice(1), rows = [];
   vals.forEach((r, i) => {
     const lc = String(r[0] ?? '').trim();
     const m = isDate(r[1]) ? r[1].d.slice(0, 7) : String(r[1] ?? '').slice(0, 7);
     if (!lc || !/^\d{4}-\d{2}$/.test(m)) return;
-    const v = {}; MC_FIELDS.forEach((f, j) => { v[f.k] = num(r[2 + j]); });
+    const v = {}; MC_FIELDS.forEach((f, j) => { v[f.k] = old ? (f.k in MC_OLD_COL ? num(r[MC_OLD_COL[f.k]]) : 0) : num(r[2 + j]); });
     rows.push({ row: MC_FIRST + i, lc, month: m, v });
   });
-  return { exists: true, rows };
+  return { exists: true, rows, old, lastRow: info.rows };
 }
 
-function mcRowValues(lc, m, r, nextTab, vals, stamp) {
+function mcFormulas(r, nextTab) { // columns L..O
   const nq = q(nextTab);
-  return [lc, { d: m + '-01' }, ...vals, `=F${r}+G${r}+H${r}`, `=C${r}+D${r}+E${r}+I${r}`,
-    `=SUMIFS($K$${MC_FIRST}:$K,$A$${MC_FIRST}:$A,A${r},$B$${MC_FIRST}:$B,EDATE(B${r},1))+IFERROR(SUMIFS(INDIRECT("${nq}!K${MC_FIRST}:K"),INDIRECT("${nq}!A${MC_FIRST}:A"),A${r},INDIRECT("${nq}!B${MC_FIRST}:B"),EDATE(B${r},1)),0)`,
-    `=J${r}-K${r}-L${r}`, stamp];
+  return [`=F${r}+G${r}+H${r}+I${r}+J${r}`, `=C${r}+D${r}+E${r}+K${r}`,
+    `=SUMIFS($M$${MC_FIRST}:$M,$A$${MC_FIRST}:$A,A${r},$B$${MC_FIRST}:$B,EDATE(B${r},1))+IFERROR(SUMIFS(INDIRECT("${nq}!M${MC_FIRST}:M"),INDIRECT("${nq}!A${MC_FIRST}:A"),A${r},INDIRECT("${nq}!B${MC_FIRST}:B"),EDATE(B${r},1)),0)`,
+    `=L${r}-M${r}-N${r}`];
+}
+function mcRowValues(lc, m, r, nextTab, vals, stamp) { return [lc, { d: m + '-01' }, ...vals, ...mcFormulas(r, nextTab), stamp]; }
+
+// Moves a tab from the first layout to the current one: insert BD income + Local conferences profit before
+// Operation cost (B2C) and rewrite the total / surplus formulas of every row.
+function mcUpgradeOps(tab, t, y, lastRow) {
+  const nextTab = mcTab(...mcNextTerm(t, y)), ops = [
+    { op: 'insertColumns', sheet: tab, before: 9, count: 2 },
+    { op: 'set', range: A1(tab, 3, 9, 3, 10), values: [['BD income', 'Local conferences profit']] },
+    { op: 'format', range: A1(tab, 3, 9, 3, 10), bold: true, background: '#e8f1fd' },
+    { op: 'format', range: A1(tab, MC_FIRST, 9, 1000, 10), numberFormat: '#,##0' },
+  ];
+  if (lastRow >= MC_FIRST) {
+    const f = []; for (let r = MC_FIRST; r <= lastRow; r++) f.push(mcFormulas(r, nextTab));
+    ops.push({ op: 'set', range: A1(tab, MC_FIRST, 12, lastRow, 15), values: f });
+  }
+  return ops;
 }
 
 function mcCreateOps(t, y) {
@@ -1639,14 +1662,14 @@ function mcCreateOps(t, y) {
     { op: 'set', range: A1(tab, 1, 1), values: [['MC budget · ' + mcTermLabel(t, y) + ' (EGP)']] },
     { op: 'format', range: A1(tab, 1, 1), bold: true, fontSize: 14 },
     { op: 'set', range: A1(tab, 2, 1), values: [['Expected surplus = total revenue − total expenses of the month − expenses planned for the next month. Filled from the website (MC budget).']] },
-    { op: 'set', range: A1(tab, 3, 1, 3, 14), values: [MC_HEAD] },
-    { op: 'format', range: A1(tab, 3, 1, 3, 14), bold: true, background: '#e8f1fd' },
-    { op: 'set', range: A1(tab, MC_FIRST, 1, last, 14), values: rows },
+    { op: 'set', range: A1(tab, 3, 1, 3, MC_NCOL), values: [MC_HEAD] },
+    { op: 'format', range: A1(tab, 3, 1, 3, MC_NCOL), bold: true, background: '#e8f1fd' },
+    { op: 'set', range: A1(tab, MC_FIRST, 1, last, MC_NCOL), values: rows },
     { op: 'format', range: A1(tab, MC_FIRST, 2, 1000, 2), numberFormat: 'mmm yyyy' },
-    { op: 'format', range: A1(tab, MC_FIRST, 3, 1000, 13), numberFormat: '#,##0' },
-    { op: 'format', range: A1(tab, MC_FIRST, 13, 1000, 13), bold: true },
+    { op: 'format', range: A1(tab, MC_FIRST, 3, 1000, 15), numberFormat: '#,##0' },
+    { op: 'format', range: A1(tab, MC_FIRST, 15, 1000, 15), bold: true },
     { op: 'freeze', sheet: tab, rows: 3 },
-    { op: 'colWidth', sheet: tab, col: 1, px: 150 }, { op: 'colWidth', sheet: tab, col: 14, px: 230 },
+    { op: 'colWidth', sheet: tab, col: 1, px: 150 }, { op: 'colWidth', sheet: tab, col: MC_NCOL, px: 230 },
   ];
 }
 
@@ -1680,11 +1703,14 @@ async function mcSave_(d) {
     try { await write(mcCreateOps(t, y)); } catch (err) { if (!/already exists/.test(err.message)) throw err; }
     await refreshMeta();
   }
-  const cur = await mcReadTab_(tab);
+  const [nt, ny] = mcNextTerm(t, y);
+  const [cur, nxt] = await Promise.all([mcReadTab_(tab), mcReadTab_(nextTab)]);
   const stamp = 'Website · ' + META.user + ' · ' + META.today, ops = [];
+  if (cur.old) ops.push(...mcUpgradeOps(tab, t, y, cur.lastRow));
+  if (nxt.old) ops.push(...mcUpgradeOps(nextTab, nt, ny, nxt.lastRow));
   months.forEach((m, i) => {
     const hit = cur.rows.find(r => r.lc === lc && r.month === m);
-    if (hit) ops.push({ op: 'set', range: A1(tab, hit.row, 3, hit.row, 9), values: [vals[i]] }, { op: 'set', range: A1(tab, hit.row, 14), values: [[stamp]] });
+    if (hit) ops.push({ op: 'set', range: A1(tab, hit.row, 3, hit.row, 11), values: [vals[i]] }, { op: 'set', range: A1(tab, hit.row, MC_NCOL), values: [[stamp]] });
     else ops.push({ op: 'putNextRow', sheet: tab, from: MC_FIRST, to: sheetInfo(tab).maxRows, scanFrom: 1, scanTo: 2, col: 1, values: mcRowValues(lc, m, '{r}', nextTab, vals[i], stamp) });
   });
   await write(ops);
@@ -1823,7 +1849,7 @@ $('mbSave').addEventListener('click', e => busy(e.target, async () => {
 }));
 
 // ---------- dashboard
-const MC_REV_MIX = [['ogx', 'OGX revenue', '#b8901c'], ['icx', 'ICX slots', '#2fa89f'], ['real', 'Realizations profit', '#9b7fe8']];
+const MC_REV_MIX = [['ogx', 'OGX revenue', '#b8901c'], ['icx', 'ICX slots', '#2fa89f'], ['real', 'Realizations profit', '#9b7fe8'], ['bd', 'BD income', '#d9733f'], ['conf', 'Local conferences profit', '#4f8fdb']];
 const MC_EXP_MIX = [['office', 'Office', '#b8901c'], ['recruitment', 'Recruitment', '#2fa89f'], ['subsidies', 'Subsidies', '#9b7fe8'], ['b2c', 'Operation cost (B2C)', '#d9733f']];
 
 function renderMcDash() {
@@ -2065,7 +2091,7 @@ async function demoRpc(action, d) {
   MC_LCS.forEach((lc, i) => months.forEach((m, k) => {
     const f = x => Math.round(((Math.sin(i * 3.7 + k * 1.3 + x) + 1) / 2) * 1000) * 10;
     set(r, 1, lc); set(r, 2, { d: m + '-01' });
-    if (i % 7 !== 6) [f(1) / 4, f(2) / 5, f(3) / 6, f(4) * 1.4, f(5), f(6) / 2, f(7) / 3].forEach((v, j) => set(r, 3 + j, Math.round(v / 10) * 10));
+    if (i % 7 !== 6) [f(1) / 4, f(2) / 5, f(3) / 6, f(4) * 1.4, f(5), f(6) / 2, f(8) / 3, f(9) / 4, f(7) / 3].forEach((v, j) => set(r, 3 + j, Math.round(v / 10) * 10));
     r++;
   }));
 })();
