@@ -692,7 +692,7 @@ const store = {
 };
 // The Google Apps Script web app of the "finance" sheet. It only does login + read + write;
 // all the finance logic below runs here in the website.
-const SERVER_URL = '';
+const SERVER_URL = 'https://script.google.com/macros/s/AKfycbzGBvcLHxmGnbrBAMm5YsP9-SIGPEX60cvNsqgezQHqGgzKnYf0vrQpC9sFFaTynU1X1w/exec';
 const serverUrl = () => SERVER_URL || store.get('fin_url') || '';
 let DEMO = new URLSearchParams(location.search).has('demo');
 
